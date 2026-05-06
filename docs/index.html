@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gantt v2.2 — PoC Surveillance fidéicommis CNQ (3 devs)</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;font-size:12px;background:#fff;color:#2D3748;padding:12px}
+h1{font-size:16px;font-weight:600;color:#1A365D;margin-bottom:4px}
+.subtitle{font-size:12px;color:#718096;margin-bottom:8px}
+.banner{background:#EDF2F7;border-left:3px solid #1A365D;padding:6px 10px;margin-bottom:12px;font-size:11px;color:#2D3748;border-radius:0 4px 4px 0}
+.banner b{color:#1A365D}
+.controls{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.ctrl-lbl{font-size:11px;color:#718096;margin-right:2px}
+.btn{padding:4px 12px;border-radius:14px;border:1px solid #CBD5E0;background:#fff;color:#718096;cursor:pointer;font-size:11px;font-family:Arial,sans-serif}
+.btn.on{background:#1A365D;color:#fff;border-color:#1A365D}
+.btn.d1.on{background:#185FA5;border-color:#185FA5}
+.btn.d2.on{background:#854F0B;border-color:#854F0B}
+.btn.d3.on{background:#2F855A;border-color:#2F855A}
+.container{overflow-x:auto;border:1px solid #E2E8F0;border-radius:8px}
+.gtable{min-width:900px;width:100%;border-collapse:collapse}
+.ghead{background:#F7FAFC}
+.ghead th{padding:6px 8px;font-size:10px;font-weight:600;color:#718096;text-align:left;border-bottom:1px solid #E2E8F0}
+.ghead th.sp{text-align:center;border-left:1px solid #E2E8F0;font-size:10px;width:11%}
+.ghead th.sp.done{background:#F0F4F8;color:#A0AEC0}
+.ghead .sp-w{font-size:9px;font-weight:400;color:#A0AEC0}
+.ghead .sp-w.done{color:#CBD5E0}
+.ghead .sp-status{font-size:8px;font-weight:600;color:#2F855A;display:block;margin-top:1px}
+.lbl-col{width:200px;min-width:200px}
+.eprow{background:#F7FAFC;cursor:pointer}
+.eprow:hover{background:#EBF4FF}
+.wirow{background:#fff;display:none}
+.wirow.vis{display:table-row}
+.wirow:hover{background:#F7FAFC}
+td{vertical-align:middle;border-bottom:1px solid #EDF2F7}
+.ep-lbl{padding:5px 8px;display:flex;align-items:center;gap:5px;min-width:200px}
+.wi-lbl{padding:3px 8px 3px 22px;display:flex;align-items:center;gap:4px}
+.exp-btn{width:13px;height:13px;border-radius:3px;border:1px solid #CBD5E0;background:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:9px;flex-shrink:0;cursor:pointer;color:#718096;line-height:1}
+.ep-id{font-size:10px;font-weight:700;flex-shrink:0}
+.ep-name{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px}
+.wi-id{font-size:9px;color:#A0AEC0;flex-shrink:0;width:32px}
+.wi-name{font-size:11px;color:#4A5568;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;max-width:120px}
+.dev-badge{font-size:8px;padding:1px 4px;border-radius:3px;flex-shrink:0;font-weight:600}
+.new-badge{font-size:8px;padding:1px 3px;border-radius:3px;background:#FED7D7;color:#9B2C2C;font-weight:700;flex-shrink:0}
+.support-badge{font-size:8px;padding:1px 4px;border-radius:3px;background:#FEF3C7;color:#854F0B;font-weight:700;flex-shrink:0;border:1px solid #F6E05E}
+.codev-badge{font-size:8px;padding:1px 4px;border-radius:3px;background:#FFF3E0;color:#C05521;font-weight:700;flex-shrink:0;border:1px solid #ED8936}
+.bar.codev{background:repeating-linear-gradient(90deg,#FED7AA,#FED7AA 4px,#FFF3E0 4px,#FFF3E0 8px) !important;border:1px dashed #C05521 !important;color:#C05521 !important}
+.chart-td{position:relative;height:24px;padding:0}
+.chart-td.done-sp{background:repeating-linear-gradient(45deg,#F7FAFC,#F7FAFC 4px,#EDF2F7 4px,#EDF2F7 8px)}
+.bar{position:absolute;top:5px;height:14px;border-radius:3px;display:flex;align-items:center;padding:0 5px;font-size:9px;white-space:nowrap;overflow:hidden}
+.bar.cp{box-shadow:0 0 0 1.5px #E53E3E}
+.bar.done{opacity:0.45;background:#E2E8F0!important;border-color:#A0AEC0!important;color:#718096!important}
+.bar.support{background:repeating-linear-gradient(135deg,#BEE3F8,#BEE3F8 3px,#E0EAFC 3px,#E0EAFC 6px) !important;border:1px dashed #185FA5 !important;color:#185FA5 !important}
+.bar:hover{top:3px;height:18px;z-index:5}
+.sp-divider{border-left:1px solid #EDF2F7}
+.ms-row{background:#F0FFF4}
+.ms-td{padding:0;position:relative;height:46px}
+.ms-lbl-td{font-size:10px;color:#718096;padding:5px 8px;font-style:italic;font-weight:600}
+.ms-diamond{position:absolute;top:50%;transform:translateY(-50%) rotate(45deg);width:9px;height:9px;z-index:2}
+.ms-label{position:absolute;font-size:9px;white-space:nowrap;background:#fff;padding:1px 4px;border-radius:3px;line-height:1.2;z-index:1}
+.ms-label.up{top:2px;transform:translateX(-50%)}
+.ms-label.down{bottom:2px;transform:translateX(-50%)}
+.phase-row td{height:4px;padding:0;border:none}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:10px;color:#4A5568}
+.leg{display:flex;align-items:center;gap:5px}
+.leg-box{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+.notes{margin-top:8px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.note{padding:6px 10px;border-left:3px solid;border-radius:0 4px 4px 0;font-size:11px;line-height:1.4}
+.note.cp{background:#FFF5F5;border-color:#E53E3E;color:#742A2A}
+.note.new{background:#F0FFF4;border-color:#2F855A;color:#22543D}
+.note.transition{background:#EBF8FF;border-color:#185FA5;color:#1A365D}
+.note.codev{background:#FFF3E0;border-color:#C05521;color:#7B341E}
+.summary{margin-top:10px;background:#F7FAFC;border:1px solid #E2E8F0;border-radius:6px;padding:8px 12px;font-size:11px;color:#4A5568}
+.summary b{color:#1A365D}
+.workload{margin-top:10px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.wl{padding:8px 12px;border-radius:6px;font-size:11px;line-height:1.4}
+.wl.d1{background:#EBF8FF;border-left:3px solid #185FA5}
+.wl.d2{background:#FFFAEB;border-left:3px solid #854F0B}
+.wl.d3{background:#F0FFF4;border-left:3px solid #2F855A}
+.wl b{display:block;font-size:12px;margin-bottom:4px}
+.wl.d1 b{color:#185FA5}
+.wl.d2 b{color:#854F0B}
+.wl.d3 b{color:#2F855A}
+.wl-count{font-size:10px;color:#718096;font-weight:600}
+</style>
+</head>
+<body>
+<h1>Gantt v2.2 — PoC Surveillance fidéicommis CNQ</h1>
+<div class="subtitle">16 semaines · 8 sprints · 3 développeurs · Sprints 1-3 complétés · Mai 2026</div>
+
+<div class="banner">
+  <b>Évolution v2.1 → v2.2 :</b> rééquilibrage de la charge entre Dev 1 et Dev 2 — Dev 1 prend désormais Blockchain + IA (12 items), Dev 2 se concentre sur Backend + DevOps (17 items). 6 items transférés de Dev 2 vers Dev 1 (epic CFN-08 entier + CFN-10-003). Co-développement Dev 1 + Dev 2 sur CFN-08-002 en S4 pour faciliter la transition. Dev 3 inchangé : 33 items frontend.
+</div>
+
+<div class="controls">
+  <span class="ctrl-lbl">Vue :</span>
+  <button class="btn on" id="btn-epic" onclick="setView('epic')">Épics</button>
+  <button class="btn" id="btn-detail" onclick="setView('detail')">Détail complet</button>
+  <span class="ctrl-lbl" style="margin-left:8px">Filtrer :</span>
+  <button class="btn d1 on" id="btn-d1" onclick="toggleDev('D1')">Dev 1 — Blockchain + IA</button>
+  <button class="btn d2 on" id="btn-d2" onclick="toggleDev('D2')">Dev 2 — Backend + DevOps</button>
+  <button class="btn d3 on" id="btn-d3" onclick="toggleDev('D3')">Dev 3 — Frontend</button>
+  <button class="btn" id="btn-cp" onclick="toggleCP()">★ Chemin critique seul</button>
+  <button class="btn" id="btn-new" onclick="toggleNew()">⊕ Nouveaux items seuls</button>
+</div>
+
+<div class="container">
+<table class="gtable" id="gantt">
+<thead>
+<tr class="ghead">
+  <th class="lbl-col">Epic / Work item</th>
+  <th class="sp done">S1<br><span class="sp-w done">sem.1-2</span><span class="sp-status">✓ Fait</span></th>
+  <th class="sp done">S2<br><span class="sp-w done">sem.3-4</span><span class="sp-status">✓ Fait</span></th>
+  <th class="sp done">S3<br><span class="sp-w done">sem.5-6</span><span class="sp-status">✓ Fait</span></th>
+  <th class="sp">S4<br><span class="sp-w">sem.7-8</span></th>
+  <th class="sp">S5<br><span class="sp-w">sem.9-10</span></th>
+  <th class="sp">S6<br><span class="sp-w">sem.11-12</span></th>
+  <th class="sp">S7<br><span class="sp-w">sem.13-14</span></th>
+  <th class="sp">S8<br><span class="sp-w">sem.15-16</span></th>
+</tr>
+</thead>
+<tbody id="gantt-body"></tbody>
+</table>
+</div>
+
+<div class="legend">
+  <div class="leg"><div class="leg-box" style="background:#185FA5"></div>Dev 1 — Blockchain + IA (chaincode Go + Python ML)</div>
+  <div class="leg"><div class="leg-box" style="background:#854F0B"></div>Dev 2 — Backend + DevOps (Python FastAPI)</div>
+  <div class="leg"><div class="leg-box" style="background:#2F855A"></div>Dev 3 — Frontend (Next.js + design system)</div>
+  <div class="leg"><span style="display:inline-flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;display:inline-block;box-shadow:0 0 0 1.5px #E53E3E;background:#FFF5F5"></span>★ Chemin critique</span></div>
+  <div class="leg"><span style="display:inline-flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:repeating-linear-gradient(45deg,#F7FAFC,#F7FAFC 4px,#EDF2F7 4px,#EDF2F7 8px);display:inline-block"></span>Sprint complété</span></div>
+  <div class="leg"><span style="display:inline-flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:repeating-linear-gradient(135deg,#BEE3F8,#BEE3F8 3px,#E0EAFC 3px,#E0EAFC 6px);border:1px dashed #185FA5;display:inline-block"></span>Support Dev 1 (transition)</span></div>
+  <div class="leg"><span style="display:inline-flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:repeating-linear-gradient(90deg,#FED7AA,#FED7AA 3px,#FFF3E0 3px,#FFF3E0 6px);border:1px dashed #C05521;display:inline-block"></span>Co-développement D1+D2</span></div>
+  <div class="leg"><span class="new-badge">NEW</span> Item ajouté en v2</div>
+</div>
+
+<script>
+const NS=8;
+const DONE_SPRINTS=3;
+const epics=[
+  {id:'CFN-01',name:'INFRA — Setup & DevOps',color:'#854F0B',bg:'#FEF3C7',s:1,e:2,dev:'D2',allDone:true,items:[
+    {id:'CFN-01-001',name:'Monorepo & Git',s:1,e:1,dev:'D2',cp:false,done:true},
+    {id:'CFN-01-002',name:'Docker Compose (8 services)',s:1,e:2,dev:'D2',cp:false,done:true},
+    {id:'CFN-01-003',name:'CI/CD GitHub Actions',s:1,e:2,dev:'D2',cp:false,done:true},
+    {id:'CFN-01-004',name:'PostgreSQL & Alembic',s:2,e:2,dev:'D2',cp:false,done:true},
+    {id:'CFN-01-005',name:'Redis',s:2,e:2,dev:'D2',cp:false,done:true},
+    {id:'CFN-01-006',name:'MinIO (S3)',s:2,e:2,dev:'D2',cp:false,done:true},
+    {id:'CFN-01-007',name:'Schéma 15 tables',s:2,e:2,dev:'D2',cp:true,done:true},
+    {id:'CFN-01-008',name:'Azure VM + VNet HLF',s:2,e:2,dev:'D2',cp:false,done:true},
+  ]},
+  {id:'CFN-02',name:'AUTH — Authentification',color:'#0F6E56',bg:'#D1FAE5',s:2,e:3,dev:'D3',allDone:true,items:[
+    {id:'CFN-02-001',name:'NextAuth.js setup',s:2,e:2,dev:'D3',cp:false,done:true},
+    {id:'CFN-02-002',name:'Modèle User (DB)',s:2,e:2,dev:'D2',cp:false,done:true},
+    {id:'CFN-02-003',name:'Middleware routes par rôle',s:3,e:3,dev:'D3',cp:false,done:true},
+    {id:'CFN-02-004',name:'Sessions JWT',s:3,e:3,dev:'D2',cp:false,done:true},
+    {id:'CFN-02-005',name:'Page login',s:3,e:3,dev:'D3',cp:false,done:true},
+  ]},
+  {id:'CFN-03',name:'BACKEND — API Conciliation',color:'#0C447C',bg:'#DBEAFE',s:3,e:7,dev:'D2',items:[
+    {id:'CFN-03-001',name:'FastAPI setup + Swagger',s:3,e:3,dev:'D2',cp:false,done:true},
+    {id:'CFN-03-002',name:'Modèles Pydantic A-G',s:3,e:4,dev:'D2',cp:false,done:false},
+    {id:'CFN-03-003',name:'POST /conciliations',s:5,e:6,dev:'D2',cp:false,done:false},
+    {id:'CFN-03-004',name:'PUT brouillon',s:5,e:5,dev:'D2',cp:false,done:false},
+    {id:'CFN-03-005',name:'GET historique',s:5,e:5,dev:'D2',cp:false,done:false},
+    {id:'CFN-03-006',name:'GET détail complet',s:6,e:6,dev:'D2',cp:false,done:false},
+    {id:'CFN-03-007',name:'Fiche notaire',s:6,e:7,dev:'D2',cp:false,done:false},
+    {id:'CFN-03-008',name:'Dashboard stats KPI',s:7,e:7,dev:'D2',cp:false,done:false},
+    {id:'CFN-03-009',name:'Background task ARQ',s:6,e:6,dev:'D2',cp:false,done:false},
+  ]},
+  {id:'CFN-04',name:'BACKEND — Orchestration',color:'#553C9A',bg:'#E9D8FD',s:5,e:7,dev:'D2',items:[
+    {id:'CFN-04-001',name:'Module fabric-gateway',s:5,e:5,dev:'D1',cp:true,done:false},
+    {id:'CFN-04-002',name:'Persistance ChaincodeEvents',s:5,e:6,dev:'D2',cp:true,done:false},
+    {id:'CFN-04-003',name:'Création alertes',s:6,e:6,dev:'D2',cp:true,done:false},
+    {id:'CFN-04-004',name:'Job CRON délais',s:5,e:6,dev:'D2',cp:false,done:false},
+    {id:'CFN-04-005',name:'Endpoints résultats',s:7,e:7,dev:'D2',cp:false,done:false},
+    {id:'CFN-04-006',name:'Cache Redis',s:7,e:7,dev:'D2',cp:false,done:false},
+  ]},
+  {id:'CFN-05',name:'FRONTEND — Espace Notaire',color:'#2F855A',bg:'#C6F6D5',s:4,e:8,dev:'D3',items:[
+    {id:'CFN-05-014',name:'⊕ Design system & Storybook',s:4,e:4,dev:'D3',cp:false,done:false,isNew:true,support:true},
+    {id:'CFN-05-015',name:'⊕ Tokens CNQ + composants transverses',s:4,e:4,dev:'D3',cp:false,done:false,isNew:true,support:true},
+    {id:'CFN-05-001',name:'Layout notaire',s:4,e:4,dev:'D3',cp:false,done:false,support:true},
+    {id:'CFN-05-002',name:'Dashboard notaire',s:4,e:4,dev:'D3',cp:false,done:false,support:true},
+    {id:'CFN-05-003',name:'Section A — En-tête',s:5,e:5,dev:'D3',cp:false,done:false,support:true},
+    {id:'CFN-05-004',name:'Section B — Mouvements',s:5,e:5,dev:'D3',cp:false,done:false,support:true},
+    {id:'CFN-05-005',name:'Section C — Bancaire',s:5,e:5,dev:'D3',cp:false,done:false,support:true},
+    {id:'CFN-05-006',name:'Section D — Sommes dues',s:5,e:6,dev:'D3',cp:false,done:false},
+    {id:'CFN-05-016',name:'⊕ Stepper A-G + récapitulatif',s:5,e:5,dev:'D3',cp:false,done:false,isNew:true,support:true},
+    {id:'CFN-05-017',name:'⊕ Tableau dynamique réutilisable',s:5,e:6,dev:'D3',cp:false,done:false,isNew:true},
+    {id:'CFN-05-007',name:'Section E — Chèques',s:6,e:6,dev:'D3',cp:false,done:false},
+    {id:'CFN-05-008',name:'Section F — Recettes',s:6,e:6,dev:'D3',cp:false,done:false},
+    {id:'CFN-05-009',name:'Section G — Autres biens',s:6,e:6,dev:'D3',cp:false,done:false},
+    {id:'CFN-05-010',name:'Sauvegarde brouillon',s:6,e:7,dev:'D3',cp:false,done:false},
+    {id:'CFN-05-011',name:'Soumission finale',s:7,e:7,dev:'D3',cp:false,done:false},
+    {id:'CFN-05-012',name:'Historique',s:7,e:7,dev:'D3',cp:false,done:false},
+    {id:'CFN-05-018',name:'⊕ Auto-save indicator UX',s:7,e:7,dev:'D3',cp:false,done:false,isNew:true},
+    {id:'CFN-05-013',name:'Export PDF notaire',s:7,e:8,dev:'D3',cp:false,done:false},
+    {id:'CFN-05-019',name:'Page Paramètres notaire',s:7,e:7,dev:'D3',cp:false,done:false},
+    {id:'CFN-05-020',name:'Page Contrat intelligent (notaire)',s:8,e:8,dev:'D3',cp:false,done:false},
+  ]},
+  {id:'CFN-06',name:'FRONTEND — Dashboard Inspecteur',color:'#276749',bg:'#9AE6B4',s:5,e:8,dev:'D3',items:[
+    {id:'CFN-06-001',name:'Layout inspecteur',s:5,e:5,dev:'D3',cp:false,done:false,support:true},
+    {id:'CFN-06-002',name:'Liste notaires',s:6,e:6,dev:'D3',cp:false,done:false},
+    {id:'CFN-06-003',name:'Fiche notaire vue',s:6,e:7,dev:'D3',cp:false,done:false},
+    {id:'CFN-06-004',name:'Panneau alertes',s:7,e:7,dev:'D3',cp:false,done:false},
+    {id:'CFN-06-005',name:'Panneau Analyse IA',s:7,e:7,dev:'D3',cp:false,done:false},
+    {id:'CFN-06-006',name:'⊕ Graphiques Recharts',s:7,e:8,dev:'D3',cp:false,done:false,isNew:true},
+    {id:'CFN-06-011',name:'Grille des infractions',s:7,e:7,dev:'D3',cp:false,done:false},
+    {id:'CFN-06-012',name:'Contrat intelligent (inspecteur)',s:8,e:8,dev:'D3',cp:false,done:false},
+    {id:'CFN-06-007',name:'⊕ Recherche & filtres avancés',s:8,e:8,dev:'D3',cp:false,done:false,isNew:true},
+    {id:'CFN-06-008',name:'⊕ Export rapport inspecteur',s:8,e:8,dev:'D3',cp:false,done:false,isNew:true},
+    {id:'CFN-06-009',name:'⊕ Responsive tablette',s:8,e:8,dev:'D3',cp:false,done:false,isNew:true},
+    {id:'CFN-06-010',name:'⊕ Audit WCAG 2.1 AA',s:8,e:8,dev:'D3',cp:false,done:false,isNew:true},
+  ]},
+  {id:'CFN-07',name:'BLOCKCHAIN — Intégration HLF',color:'#185FA5',bg:'#BEE3F8',s:2,e:8,dev:'D1',items:[
+    {id:'CFN-07-001',name:'Chaincode Go cat.1',s:2,e:3,dev:'D1',cp:true,done:true},
+    {id:'CFN-07-002',name:'Chaincode Go cat.2 & 3',s:3,e:4,dev:'D1',cp:true,done:false},
+    {id:'CFN-07-003',name:'Chaincode Go cat.4 + EvaluerConciliation',s:4,e:5,dev:'D1',cp:true,done:false},
+    {id:'CFN-07-004',name:'Déploiement V1 HLF',s:5,e:5,dev:'D1',cp:true,done:false},
+    {id:'CFN-07-005',name:'Versionnage V1 → V2 (démo)',s:8,e:8,dev:'D1',cp:false,done:false},
+  ]},
+  {id:'CFN-08',name:'IA — Microservice Analyse',color:'#185FA5',bg:'#BEE3F8',s:2,e:8,dev:'D1',items:[
+    {id:'CFN-08-001',name:'Setup microservice moteur-ia',s:2,e:2,dev:'D2',cp:false,done:true},
+    {id:'CFN-08-002',name:'6 signaux V1 (Pandas) — co-dev S4',s:3,e:4,dev:'D1',cp:false,done:false,coDev:true},
+    {id:'CFN-08-003',name:'Persistance signaux_ia',s:5,e:5,dev:'D1',cp:false,done:false},
+    {id:'CFN-08-004',name:'Worker ARQ planifié',s:6,e:6,dev:'D1',cp:false,done:false},
+    {id:'CFN-08-005',name:'EIF + ECOD V2 (PyOD)',s:7,e:7,dev:'D1',cp:false,done:false},
+    {id:'CFN-08-006',name:'Données synthétiques',s:8,e:8,dev:'D1',cp:false,done:false},
+  ]},
+  {id:'CFN-09',name:'STORAGE & PDF',color:'#702459',bg:'#FED7E2',s:2,e:7,dev:'D2',items:[
+    {id:'CFN-09-001',name:'Service MinIO upload/download',s:2,e:2,dev:'D2',cp:false,done:true},
+    {id:'CFN-09-002',name:'Génération PDF conciliation',s:7,e:7,dev:'D2',cp:false,done:false},
+  ]},
+  {id:'CFN-10',name:'QA & TESTS',color:'#22543D',bg:'#C6F6D5',s:7,e:8,dev:'B',items:[
+    {id:'CFN-10-001',name:'Tests chaincode Go',s:7,e:7,dev:'D1',cp:false,done:false},
+    {id:'CFN-10-002',name:'Tests API pytest',s:7,e:7,dev:'D2',cp:false,done:false},
+    {id:'CFN-10-003',name:'Tests moteur IA pytest',s:7,e:7,dev:'D1',cp:false,done:false},
+    {id:'CFN-10-004',name:'Tests intégration C1→C5',s:8,e:8,dev:'D2',cp:false,done:false},
+    {id:'CFN-10-005',name:'Scénarios démo',s:8,e:8,dev:'D1',cp:false,done:false},
+    {id:'CFN-10-006',name:'Démo versionnage V1→V2',s:8,e:8,dev:'D1',cp:false,done:false},
+    {id:'CFN-10-007',name:'Tests performance',s:8,e:8,dev:'D2',cp:false,done:false},
+    {id:'CFN-10-008',name:'Documentation finale',s:8,e:8,dev:'D2',cp:false,done:false},
+    {id:'CFN-10-009',name:'⊕ Tests E2E Playwright frontend',s:8,e:8,dev:'D3',cp:false,done:false,isNew:true},
+  ]},
+];
+
+const milestones=[
+  {sp:2.9,label:'Infra ✓',color:'#854F0B'},
+  {sp:3.9,label:'Auth + setup ✓',color:'#0F6E56'},
+  {sp:4.5,label:'Onboarding Dev 3 terminé',color:'#2F855A'},
+  {sp:5.05,label:'Chaincode V1 déployé',color:'#185FA5'},
+  {sp:6.05,label:'Pipeline C1→C5',color:'#553C9A'},
+  {sp:7.05,label:'Frontend complet',color:'#2F855A'},
+  {sp:7.95,label:'Démo CNQ',color:'#22543D'},
+];
+
+let view='epic',showD1=true,showD2=true,showD3=true,cpOnly=false,newOnly=false;
+let expanded={};
+
+function devCol(d){return d==='D1'?'#185FA5':d==='D2'?'#854F0B':'#2F855A'}
+function devShow(d){
+  if(d==='D1') return showD1;
+  if(d==='D2') return showD2;
+  if(d==='D3') return showD3;
+  return showD1||showD2||showD3;
+}
+
+function render(){
+  let h='';
+  for(const ep of epics){
+    if(!devShow(ep.dev)) continue;
+    if(cpOnly&&!ep.items.some(i=>i.cp)) continue;
+    if(newOnly&&!ep.items.some(i=>i.isNew)) continue;
+    const exp=!!expanded[ep.id];
+    h+=`<tr class="eprow" onclick="toggleEpic('${ep.id}')">`;
+    h+=`<td><div class="ep-lbl"><span class="exp-btn">${exp?'−':'+'}</span><span class="ep-id" style="color:${ep.color}">${ep.id}</span><span class="ep-name">${ep.name}</span></div></td>`;
+    for(let sp=1;sp<=NS;sp++){
+      const isDoneSp=sp<=DONE_SPRINTS;
+      h+=`<td class="chart-td sp-divider ${isDoneSp?'done-sp':''}">`;
+      if(sp===ep.s){
+        const w=((ep.e-ep.s+1)/NS*100).toFixed(2)+'%';
+        const epDone=ep.allDone?' done':'';
+        h+=`<div class="bar${epDone}" style="left:0;width:calc(${w} * ${NS} / ${NS});background:${ep.bg};border:1px solid ${ep.color};color:${ep.color}">${ep.id}</div>`;
+      }
+      h+='</td>';
+    }
+    h+='</tr>';
+    for(const wi of ep.items){
+      if(!devShow(wi.dev)) continue;
+      if(cpOnly&&!wi.cp) continue;
+      if(newOnly&&!wi.isNew) continue;
+      const vis=(view==='detail'||exp)?'vis':'';
+      h+=`<tr class="wirow ${vis}">`;
+      const newB=wi.isNew?'<span class="new-badge">NEW</span>':'';
+      const supB=wi.support?'<span class="support-badge" title="Support de Dev 1 sur ce ticket pendant la transition (S4-S5)">D1↗</span>':'';
+      const coDevB=wi.coDev?'<span class="codev-badge" title="Co-développement D1+D2 sur ce ticket en S4 pour passation IA">D1+D2</span>':'';
+      h+=`<td><div class="wi-lbl"><span class="wi-id">${wi.id.slice(4)}</span><span class="wi-name">${wi.name.replace(/^⊕\s*/,'')}</span><span class="dev-badge" style="background:${devCol(wi.dev)}22;color:${devCol(wi.dev)}">${wi.dev}</span>${newB}${supB}${coDevB}</div></td>`;
+      for(let sp=1;sp<=NS;sp++){
+        const isDoneSp=sp<=DONE_SPRINTS;
+        h+=`<td class="chart-td sp-divider ${isDoneSp?'done-sp':''}">`;
+        if(sp===wi.s){
+          const w=((wi.e-wi.s+1)/NS*100).toFixed(2)+'%';
+          const cpC=wi.cp?' cp':'';
+          const doneC=wi.done?' done':'';
+          const coDevC=wi.coDev?' codev':'';
+          const star=wi.cp?'★ ':'';
+          const coDevPrefix=wi.coDev?'⇄ ':'';
+          h+=`<div class="bar${cpC}${doneC}${coDevC}" style="left:0;width:calc(${w} * ${NS} / ${NS});background:${ep.bg};border:1px solid ${ep.color};color:${ep.color}">${coDevPrefix}${star}${wi.done?'✓':''}</div>`;
+        }
+        h+='</td>';
+      }
+      h+='</tr>';
+    }
+  }
+  h+='<tr class="ms-row"><td class="ms-lbl-td">Jalons clés</td>';
+  // Sort milestones by sprint position to determine alternating up/down
+  const sortedMs=[...milestones].sort((a,b)=>a.sp-b.sp);
+  const msPosition={};
+  sortedMs.forEach((ms,idx)=>{msPosition[ms.label]=idx%2===0?'down':'up';});
+  for(let sp=1;sp<=NS;sp++){
+    const isDoneSp=sp<=DONE_SPRINTS;
+    h+=`<td class="ms-td sp-divider ${isDoneSp?'done-sp':''}">`;
+    for(const ms of milestones){
+      if(Math.floor(ms.sp)===sp){
+        const lp=((ms.sp-sp)/1*100).toFixed(1)+'%';
+        const pos=msPosition[ms.label];
+        h+=`<div class="ms-diamond" style="left:calc(${lp} - 4.5px);background:${ms.color}"></div>`;
+        h+=`<div class="ms-label ${pos}" style="left:${lp};color:${ms.color}">${ms.label}</div>`;
+      }
+    }
+    h+='</td>';
+  }
+  h+='</tr>';
+  document.getElementById('gantt-body').innerHTML=h;
+}
+
+function toggleEpic(id){expanded[id]=!expanded[id];render();}
+function setView(v){
+  view=v;expanded={};
+  document.getElementById('btn-epic').className='btn'+(v==='epic'?' on':'');
+  document.getElementById('btn-detail').className='btn'+(v==='detail'?' on':'');
+  render();
+}
+function toggleDev(d){
+  if(d==='D1') showD1=!showD1;
+  else if(d==='D2') showD2=!showD2;
+  else if(d==='D3') showD3=!showD3;
+  document.getElementById('btn-d1').className='btn d1'+(showD1?' on':'');
+  document.getElementById('btn-d2').className='btn d2'+(showD2?' on':'');
+  document.getElementById('btn-d3').className='btn d3'+(showD3?' on':'');
+  render();
+}
+function toggleCP(){
+  cpOnly=!cpOnly;
+  if(cpOnly) newOnly=false;
+  document.getElementById('btn-cp').className='btn'+(cpOnly?' on':'');
+  document.getElementById('btn-new').className='btn'+(newOnly?' on':'');
+  render();
+}
+function toggleNew(){
+  newOnly=!newOnly;
+  if(newOnly) cpOnly=false;
+  document.getElementById('btn-new').className='btn'+(newOnly?' on':'');
+  document.getElementById('btn-cp').className='btn'+(cpOnly?' on':'');
+  render();
+}
+render();
+</script>
+</body>
+</html>
